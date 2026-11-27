@@ -17,6 +17,8 @@ import json
 import logging
 import os
 
+from funpaybotengine.exceptions.bot_exceptions import BotUnauthenticatedError
+from funpaybotengine.exceptions.session_exceptions import RateLimitExceededError
 from funpaybotengine.types.enums import SubcategoryType
 
 import accounts
@@ -108,6 +110,9 @@ async def copy_to_account(source, number: str) -> None:
         if title not in target_titles:
             try:
                 await copy_offer(source, target, offer_id)
+            except (RateLimitExceededError, BotUnauthenticatedError):
+                # Дальше тоже не получится — ждём следующей проверки
+                raise
             except Exception as error:
                 # Попробуем в следующий раз
                 log.error("FunPay %s: не удалось скопировать лот «%s»: %s", number, title[:60], error)
@@ -136,6 +141,19 @@ async def copy_loop() -> None:
         for number in accounts.extra_accounts():
             try:
                 await copy_to_account(bot, number)
+            except RateLimitExceededError:
+                log.warning(
+                    "FunPay %s: слишком много запросов, FunPay просит подождать. "
+                    "Лоты скопирую через %s мин.",
+                    number,
+                    COPY_INTERVAL_SECONDS // 60,
+                )
+            except BotUnauthenticatedError:
+                log.warning(
+                    "FunPay %s: ключ FUNPAY_GOLDEN_KEY_%s не работает, лоты не копирую",
+                    number,
+                    number,
+                )
             except Exception:
                 log.exception("FunPay %s: ошибка копирования лотов", number)
 

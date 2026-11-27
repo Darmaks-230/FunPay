@@ -16,6 +16,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from funpaybotengine import Bot, Dispatcher
 from funpaybotengine.exceptions.bot_exceptions import BotUnauthenticatedError
+from funpaybotengine.exceptions.session_exceptions import RateLimitExceededError
 from funpaybotengine.storage.inmemory import InMemoryStorage
 
 import accounts
@@ -43,6 +44,9 @@ chat_storage = InMemoryStorage()
 
 # Пока ключ не работает, повторяем вход раз в 5 минут
 LOGIN_RETRY_SECONDS = 5 * 60
+# FunPay просит подождать (слишком много запросов): пауза растёт до 10 минут
+RATE_LIMIT_FIRST_SECONDS = 60
+RATE_LIMIT_MAX_SECONDS = 10 * 60
 
 # Ключ FunPay работает: опрос, проверка фарма и поднятие ждут этого,
 # а не падают с ошибкой каждые 15 секунд
@@ -57,10 +61,24 @@ async def wait_for_login() -> None:
     """Ждёт, пока FunPay примет golden_key. Пишет в лог один раз."""
     log = logging.getLogger("funpay")
     warned = False
+    rate_limit_wait = 0
 
     while True:
         try:
             await bot.update()
+        except RateLimitExceededError:
+            login_ok.clear()
+            if not rate_limit_wait:
+                log.warning(
+                    "FunPay%s: слишком много запросов, FunPay просит подождать. Жду и пробую снова.",
+                    accounts.label(),
+                )
+            rate_limit_wait = min(
+                max(rate_limit_wait * 2, RATE_LIMIT_FIRST_SECONDS),
+                RATE_LIMIT_MAX_SECONDS,
+            )
+            await asyncio.sleep(rate_limit_wait)
+            continue
         except BotUnauthenticatedError:
             login_ok.clear()
             if not warned:
@@ -73,7 +91,7 @@ async def wait_for_login() -> None:
             await asyncio.sleep(LOGIN_RETRY_SECONDS)
             continue
 
-        if warned:
-            log.info("Ключ FunPay снова работает")
+        if warned or rate_limit_wait:
+            log.info("FunPay%s снова отвечает", accounts.label())
         login_ok.set()
         return

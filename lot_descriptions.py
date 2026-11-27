@@ -363,8 +363,12 @@ async def jobs_loop():
             if loop.time() - last_refresh > CURRENT_REFRESH_SECONDS and login_ok.is_set():
                 last_refresh = loop.time()
                 await refresh_current()
-        except Exception:
-            log.exception("Не удалось прочитать текущие описания лотов")
+        except Exception as error:
+            if type(error).__name__ == "RateLimitExceededError":
+                # FunPay просит подождать: прочитаем в следующий раз
+                log.warning("FunPay: слишком много запросов, описания лотов прочитаю позже")
+            else:
+                log.exception("Не удалось прочитать текущие описания лотов")
 
         try:
             with connect() as connection:
