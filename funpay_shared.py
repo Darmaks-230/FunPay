@@ -8,11 +8,14 @@
 модуль подключает к нему свой Router.
 """
 
+import asyncio
+import logging
 import os
 from pathlib import Path
 
 from dotenv import load_dotenv
 from funpaybotengine import Bot, Dispatcher
+from funpaybotengine.exceptions.bot_exceptions import BotUnauthenticatedError
 from funpaybotengine.storage.inmemory import InMemoryStorage
 
 import accounts
@@ -37,3 +40,40 @@ dispatcher = Dispatcher()
 # Превью чатов из опроса FunPay: по chat_id даёт ник собеседника.
 # Передаётся в listen_events(..., session_storage=chat_storage).
 chat_storage = InMemoryStorage()
+
+# Пока ключ не работает, повторяем вход раз в 5 минут
+LOGIN_RETRY_SECONDS = 5 * 60
+
+# Ключ FunPay работает: опрос, проверка фарма и поднятие ждут этого,
+# а не падают с ошибкой каждые 15 секунд
+login_ok = asyncio.Event()
+
+
+def key_setting_name() -> str:
+    return "FUNPAY_GOLDEN_KEY" + ("" if accounts.is_main() else f"_{accounts.current()}")
+
+
+async def wait_for_login() -> None:
+    """Ждёт, пока FunPay примет golden_key. Пишет в лог один раз."""
+    log = logging.getLogger("funpay")
+    warned = False
+
+    while True:
+        try:
+            await bot.update()
+        except BotUnauthenticatedError:
+            login_ok.clear()
+            if not warned:
+                log.error(
+                    "FunPay не принимает ключ %s — ключ устарел. Возьмите новый golden_key "
+                    "из браузера, вставьте в .env и перезапустите ботов. Пока жду.",
+                    key_setting_name(),
+                )
+                warned = True
+            await asyncio.sleep(LOGIN_RETRY_SECONDS)
+            continue
+
+        if warned:
+            log.info("Ключ FunPay снова работает")
+        login_ok.set()
+        return

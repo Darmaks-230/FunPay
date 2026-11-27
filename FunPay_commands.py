@@ -915,7 +915,12 @@ async def check_farm(send=send_funpay_message, starvell: bool = False):
 # =================================================
 
 async def farm_checker():
+    from funpay_shared import login_ok
+
     while True:
+        # Ключ FunPay не работает — некому писать покупателям
+        await login_ok.wait()
+
         try:
             await check_farm()
 

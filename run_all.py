@@ -40,7 +40,15 @@ def parse_account() -> str:
 load_dotenv(Path(__file__).resolve().parent / ".env")
 accounts.use_account(parse_account())
 
-from funpay_shared import BASE_DIR, FUNPAY_ENABLED, bot, chat_storage, dispatcher  # noqa: E402
+from funpay_shared import (  # noqa: E402
+    BASE_DIR,
+    FUNPAY_ENABLED,
+    bot,
+    chat_storage,
+    dispatcher,
+    login_ok,
+    wait_for_login,
+)
 
 import FunPay_commands  # noqa: E402
 import FunPay_messages  # noqa: E402
@@ -133,6 +141,19 @@ async def run_main_table_bot() -> None:
             await process.wait()
 
 
+async def run_funpay_polling() -> None:
+    """Опрос FunPay. С неработающим ключом ждёт, а не падает каждые 15 секунд."""
+
+    await wait_for_login()
+
+    try:
+        await bot.listen_events(dispatcher, session_storage=chat_storage)
+    finally:
+        # Опрос остановился (например, ключ перестал работать) — при
+        # перезапуске сначала снова проверим вход
+        login_ok.clear()
+
+
 async def run_extra_account(number: str) -> None:
     """Дополнительный аккаунт — отдельный процесс со своими настройками."""
 
@@ -186,10 +207,7 @@ async def main() -> None:
 
     if FUNPAY_ENABLED:
         tasks += [
-            supervise(
-                f"Опрос FunPay{label}",
-                lambda: bot.listen_events(dispatcher, session_storage=chat_storage),
-            ),
+            supervise(f"Опрос FunPay{label}", run_funpay_polling),
             supervise(f"Очистка старых каналов{label}", FunPay_messages.cleanup_inactive_channels),
             supervise(f"Проверка фарма{label}", FunPay_commands.farm_checker),
             supervise(

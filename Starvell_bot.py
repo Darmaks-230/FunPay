@@ -67,6 +67,8 @@ STARVELL_RAISE_MINUTES = env_int("STARVELL_RAISE_MINUTES", 30)
 CHATS_POLL_SECONDS = 5
 ORDERS_POLL_SECONDS = 10
 FARM_CHECK_SECONDS = 30
+# Пока cookie не работает, повторяем вход раз в 5 минут
+SESSION_RETRY_SECONDS = 5 * 60
 LOTS_CACHE_SECONDS = 60 * 60
 
 STATE_FILE = accounts.state_file("starvell_state.json")
@@ -769,12 +771,24 @@ async def run():
         # Не даём супервизору перезапускать без конца
         await asyncio.Event().wait()
 
-    # Техработы на Starvell: ждём молча, без падения и трассировки в логе
+    # Техработы на Starvell или устаревшая cookie: ждём, без падения
+    # и трассировки в логе каждые 15 секунд
+    warned_session = False
     while True:
         try:
             user = await starvell.login()
             break
         except Exception as error:
+            if isinstance(error, StarvellError) and error.status in (401, 403):
+                if not warned_session:
+                    log.error(
+                        "Starvell не принимает cookie %s — она устарела. Возьмите новую "
+                        "cookie session из браузера, вставьте в .env и перезапустите ботов. Пока жду.",
+                        "STARVELL_SESSION" + ("" if accounts.is_main() else f"_{accounts.current()}"),
+                    )
+                    warned_session = True
+                await asyncio.sleep(SESSION_RETRY_SECONDS)
+                continue
             if not is_site_down(error):
                 raise
             report_poll_error("входа", error)

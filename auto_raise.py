@@ -9,7 +9,7 @@ from funpaybotengine.exceptions.bot_exceptions import BotNotInitializedError
 from funpaybotengine.methods.raise_offers import RaiseOffers
 from funpaybotengine.types.enums import SubcategoryType
 
-from funpay_shared import bot as shared_bot
+from funpay_shared import bot as shared_bot, login_ok
 
 
 logger = logging.getLogger("funpay_raise")
@@ -169,6 +169,9 @@ async def raise_loop(bot: Bot = shared_bot) -> None:
     next_raise_at: dict[int, float] = {}
 
     while True:
+        # Ключ FunPay не работает — поднимать нечем
+        await login_ok.wait()
+
         now = time.monotonic()
 
         if not categories or now - categories_loaded_at > LOTS_REFRESH_SECONDS:

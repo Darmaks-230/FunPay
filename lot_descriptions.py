@@ -348,6 +348,8 @@ async def refresh_current():
 
 
 async def jobs_loop():
+    from funpay_shared import login_ok
+
     last_refresh = 0.0
     loop = asyncio.get_running_loop()
 
@@ -357,7 +359,8 @@ async def jobs_loop():
 
     while True:
         try:
-            if loop.time() - last_refresh > CURRENT_REFRESH_SECONDS:
+            # С неработающим ключом FunPay читать нечего: попробуем, когда заработает
+            if loop.time() - last_refresh > CURRENT_REFRESH_SECONDS and login_ok.is_set():
                 last_refresh = loop.time()
                 await refresh_current()
         except Exception:
