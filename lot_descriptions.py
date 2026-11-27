@@ -124,7 +124,9 @@ def funpay_extra_bot(number: str):
     if not key:
         return None
     if number not in _funpay_bots:
-        _funpay_bots[number] = Bot(golden_key=key)
+        # Свой прокси аккаунта или общий
+        proxy = (os.getenv(f"FUNPAY_PROXY_{number}") or os.getenv("FUNPAY_PROXY") or "").strip()
+        _funpay_bots[number] = Bot(golden_key=key, proxy=proxy or None)
     return _funpay_bots[number]
 
 

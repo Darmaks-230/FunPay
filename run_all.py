@@ -26,6 +26,7 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 from dotenv import load_dotenv
+from funpaybotengine.runner.config import RunnerConfig
 
 import accounts
 
@@ -43,6 +44,7 @@ accounts.use_account(parse_account())
 from funpay_shared import (  # noqa: E402
     BASE_DIR,
     FUNPAY_ENABLED,
+    POLL_SECONDS,
     bot,
     chat_storage,
     dispatcher,
@@ -147,7 +149,11 @@ async def run_funpay_polling() -> None:
     await wait_for_login()
 
     try:
-        await bot.listen_events(dispatcher, session_storage=chat_storage)
+        await bot.listen_events(
+            dispatcher,
+            config=RunnerConfig(interval=POLL_SECONDS),
+            session_storage=chat_storage,
+        )
     finally:
         # Опрос остановился (например, ключ перестал работать) — при
         # перезапуске сначала снова проверим вход

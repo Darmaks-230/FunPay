@@ -35,7 +35,15 @@ if not FUNPAY_ENABLED and accounts.is_main():
     raise RuntimeError("Не найден FUNPAY_GOLDEN_KEY в файле .env")
 
 
-bot = Bot(golden_key=GOLDEN_KEY)
+# Прокси для FunPay (если FunPay не пускает сервер):
+# FUNPAY_PROXY=http://логин:пароль@адрес:порт или socks5://...
+PROXY = os.getenv("FUNPAY_PROXY", "").strip() or None
+
+# Как часто спрашивать FunPay о новых сообщениях. Чаще 4 секунд нельзя:
+# FunPay начинает отвечать «слишком много запросов» и блокирует сервер
+POLL_SECONDS = max(float(os.getenv("FUNPAY_POLL_SECONDS", "") or 8), 4)
+
+bot = Bot(golden_key=GOLDEN_KEY, proxy=PROXY)
 dispatcher = Dispatcher()
 
 # Превью чатов из опроса FunPay: по chat_id даёт ник собеседника.
