@@ -559,8 +559,8 @@ TOWER_ALIASES = {
 EXP_USAGE = (
     "❗Использование: /exp <башня> <текущий уровень> <кол-во опыта текущего уровня>\n"
     "✅Пример: /exp scout 5 30\n"
-    "⏫Эволюции: Juggernaut, Operator, Enforcer, Kingpin\n"
-    "⏹️Обычные: Shotgunner, Crook Boss, Scout, Minigunner"
+    "⏫Эволюции: Juggernaut, Operator, Enforcer, Kingpin, Mecha Base\n"
+    "⏹️Обычные: Shotgunner, Crook Boss, Scout, Minigunner, Military Base"
 )
 
 # Лоты «ФАРМ УРОВНЯ НА <БАШНЯ>» берутся из профиля продавца:
