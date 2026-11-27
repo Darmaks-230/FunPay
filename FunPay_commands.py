@@ -544,15 +544,16 @@ TOWER_TYPES = {
 
 # Названия башен (в нижнем регистре, без пробелов) -> (название, тип)
 TOWER_ALIASES = {
-    "juggernaut": ("JUGGERNAUT", "evolution"),
     "jaggernaut": ("JUGGERNAUT", "evolution"),
     "operator": ("OPERATOR", "evolution"),
     "enforcer": ("ENFORCER", "evolution"),
     "kingpin": ("KINGPIN", "evolution"),
+    "mechabase": ("MECHA BASE", "evolution"),
     "shotgunner": ("SHOTGUNNER", "regular"),
     "crookboss": ("CROOK BOSS", "regular"),
     "scout": ("SCOUT", "regular"),
     "minigunner": ("MINIGUNNER", "regular"),
+    "militarybase": ("MILITARY BASE", "regular"),
 }
 
 EXP_USAGE = (
